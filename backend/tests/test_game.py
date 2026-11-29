@@ -1,5 +1,5 @@
 from cards import Card, Deck
-from game import Player, State, new_game, can_play, set_face_up, legal_moves, choose_first_player, play, count_all_cards, pick_up_pile
+from game import Player, State, new_game, can_play, set_face_up, legal_moves, choose_first_player, play, count_all_cards, pick_up_pile, risk
 import random
 
 def test_3_players():
@@ -163,6 +163,7 @@ def test_play_cards():
     state.play_cards(cards)
     assert len(state.players[state.turn].hand) == 4
     assert len(state.discard_pile) == 2
+    assert count_all_cards(state) == 52
 
 def test_first_player():
     full_deck = Deck()
@@ -200,6 +201,7 @@ def test_play():
     play(state,Card(9,"spades"))
     assert len(state.players[0].hand) == 3
     assert len(state.discard_pile) == 2
+    assert count_all_cards(state) == 52
 
 def test_play_bomb():
     full_deck = Deck()
@@ -217,6 +219,7 @@ def test_play_bomb():
     assert len(state.discard_pile) == 0
     assert len(state.bomb_pile) == 2
     assert state.turn == 2
+    assert count_all_cards(state) == 52
 
 def test_play_4_of_a_kind():
     full_deck = Deck()
@@ -235,6 +238,7 @@ def test_play_4_of_a_kind():
     assert len(state.discard_pile) == 0
     assert len(state.bomb_pile) == 5
     assert state.turn == 2
+    assert count_all_cards(state) == 52
 
 def test_no_refill():
     full_deck = Deck()
@@ -248,6 +252,7 @@ def test_no_refill():
 
     play(state,Card(14,"hearts"))
     assert len(state.players[2].hand) == 2
+    assert count_all_cards(state) == 52
 
 def test_play_face_down_legal():
     full_deck = Deck()
@@ -273,6 +278,7 @@ def test_winner():
     play(state,Card(14,"spades"))
     assert state.winner == 0
     assert state.phase == "game over"
+    assert count_all_cards(state) == 52
 
 def test_face_down_fail():
     full_deck = Deck()
@@ -288,6 +294,7 @@ def test_face_down_fail():
     assert len(state.players[0].hand) == 46
     assert state.turn == 1
     assert state.winner == None
+    assert count_all_cards(state) == 52
 
 def test_count_cards():
     state = new_game(3)
@@ -299,8 +306,23 @@ def test_count_cards():
         set_face_up(state,pick)
     assert count_all_cards(state) == 52
 
+def test_risk():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(4,"spades"),Card(8,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(4,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    hand3 = full_deck.draw(Deck([Card(3,"hearts"),Card(4,"hearts"),Card(5,"hearts")]))
+    players = [Player(hand=hand1),Player(hand=hand2),Player(hand=hand3)]
+    discard = full_deck.draw(Deck([Card(6,"spades")]))
+    state = State(players,full_deck,discard_pile=discard,phase="play",turn=2)
+    assert state.draw_pile.cards[-1].number == 14
+    risk(state)
+    assert len(state.players[2].hand) == 3
+    assert len(state.discard_pile) == 2
+    assert count_all_cards(state) == 52
+
 def test_game():
-    state = new_game(2)
+    state = new_game(4)
     for player in state.players:
         pick = Deck()
         for i in range(3):
@@ -311,15 +333,21 @@ def test_game():
     assert count_all_cards(state) == 52
 
     count = 0
-    while state.winner == None:
+    while state.winner is None:
         moves = legal_moves(state)
         if len(moves) == 0:
-            pick_up_pile(state)
+            pick = random.choice([1,2])
+            if len(state.draw_pile) == 0: pick = 1
+            if pick == 1: pick_up_pile(state)
+            else: risk(state)
         else:
             pick = random.choice(moves)
-        play(state,pick)
-        assert count_all_cards == 52, f"{count}"
+            play(state,pick)
+        assert count_all_cards(state) == 52
 
         count += 1
-        if count > 1000:
+        if count > 10000:
             raise ValueError("game not over after 1000 turns")
+    winner = state.players[state.winner]
+    for deck in (winner.hand, winner.face_up, winner.face_down):
+        assert len(deck) == 0

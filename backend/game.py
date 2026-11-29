@@ -204,3 +204,13 @@ def pick_up_pile(state):
     state.players[state.turn].hand.add(state.discard_pile)
     state.discard_pile.cards = []
     state.turn = (state.turn+1) % len(state.players)
+
+def risk(state):
+    if len(state.draw_pile) == 0:
+        raise ValueError("draw pile empty")
+    draw = state.draw_pile.draw()
+    if can_play(state,draw):
+        state.players[state.turn].hand.add(draw)
+        play(state,draw)
+    else:
+        pick_up_pile(state)
