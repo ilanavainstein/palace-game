@@ -29,12 +29,6 @@ class State:
         self.winner = winner
         self.phase = phase
 
-    def top_card(self):
-        if len(self.discard_pile) == 0:
-            return None
-        else:
-            return self.discard_pile.cards[-1]
-
     def play_cards(self,cards):
         if len(self.players[self.turn].hand) > 0:
             self.players[self.turn].hand.draw(cards)
@@ -48,7 +42,24 @@ class State:
         else:
             raise ValueError("game over")
 
-        
+    def draw_card(self):
+        if len(self.draw_pile) == 0:
+            raise AssertionError("draw pile empty")
+        card = self.draw_pile.draw()
+        self.players[self.turn].hand.add(card)
+
+    def bomb(self):
+        self.bomb_pile.add(self.discard_pile)
+        self.discard_pile.cards = []
+
+def count_all_cards(state): # used for testing
+    count = 0
+    for player in state.players:
+        for deck in (player.hand, player.face_up, player.face_down):
+            count += len(deck)
+    for deck in (state.draw_pile, state.discard_pile, state.bomb_pile):
+        count += len(deck)
+    return count
 
 def new_game(num_players):
     if num_players not in range(2,5):
@@ -86,8 +97,27 @@ def set_face_up(state,pick): # pick must be a deck, should have 3 cards
     state.turn = (state.turn+1) % len(state.players)
     if all(len(i.face_up)==3 for i in state.players):
         state.phase="play"
+        choose_first_player(state)
+
+def choose_first_player(state):
+    hands = []
+    for player in state.players:
+        hand = []
+        for card in player.hand.cards:
+            if card.number not in (2,10,7,9):
+                hand.append(card.number)
+            else:
+                hand.append(15)
+        hand.sort()
+        hands.append(hand)
+    state.turn = hands.index(min(hands))
 
 def can_play(state, card):
+    if isinstance(card,Deck):
+        if all(n.number == card.cards[0].number for n in card.cards)==False:
+            return False
+        card = card.cards[-1]
+    
     if card.number in (2,10,7,9):
         return True
     else:
@@ -99,10 +129,10 @@ def can_play(state, card):
 
 def legal_moves(state):
     player = state.players[state.turn]
+    moves = []
     if state.winner is not None:
         return []
     if state.phase == "setup":
-        moves = []
         for combo in itertools.combinations(player.hand.cards,3):
             moves.append(Deck(list(combo)))
         return moves
@@ -111,12 +141,13 @@ def legal_moves(state):
         zone = player.hand
     elif len(player.face_up) > 0:
         zone = player.face_up
-    elif len(player.face_down) > 0:
-        zone = player.face_down
+    elif len(player.face_down) > 0: # all face down cards are returned as 'legal moves' even if they aren't playable
+        for card in player.face_down.cards:
+            moves.append(Deck([card]))
+        return moves
     else:
         return []
 
-    moves = []
     options = [n for n in zone.cards if can_play(state,n)]
     groups = defaultdict(list)
     for n in options:
@@ -128,6 +159,7 @@ def legal_moves(state):
     return moves
 
 def play(state,pick):
+    player = state.players[state.turn]
     if state.phase != "play":
         raise ValueError("not in play")
     if state.winner is not None:
@@ -137,16 +169,38 @@ def play(state,pick):
         pick = Deck(cards=[pick])
     if pick not in moves:
         raise ValueError("not a valid move")
-    state.play_cards(pick)
 
-    # special cases
+    playable = True
+    if len(player.hand) == 0 and len(player.face_up) == 0: # playing from face down cards
+        playable = can_play(state,pick)
+    
+    state.play_cards(pick)
+    if playable == False:
+        pick_up_pile(state)
+        return
+
+    while len(player.hand) < 3:
+        if len(state.draw_pile) == 0:
+            break
+        state.draw_card()
+
+    next_turn = True
     if pick.cards[0].number == 2:
-        return
-    if pick.cards[0].number == 10:
-        state.bomb_pile.add(state.discard_pile)
-        state.discard_pile.draw(state.discard_pile)
-        return
+        next_turn = False
     repeats = state.discard_pile.repeats
-    
-    
-    
+    if pick.cards[0].number == 10 or repeats >= 4:
+        state.bomb()
+        next_turn = False
+
+    if len(player.hand) == 0 and len(player.face_up) == 0 and len(player.face_down) == 0:
+        state.winner = state.turn
+        state.phase = "game over"
+        return
+
+    if next_turn:
+        state.turn = (state.turn+1) % len(state.players)
+
+def pick_up_pile(state):
+    state.players[state.turn].hand.add(state.discard_pile)
+    state.discard_pile.cards = []
+    state.turn = (state.turn+1) % len(state.players)

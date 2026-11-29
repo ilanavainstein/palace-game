@@ -1,5 +1,6 @@
 from cards import Card, Deck
-from game import Player, State, new_game, can_play, set_face_up, legal_moves
+from game import Player, State, new_game, can_play, set_face_up, legal_moves, choose_first_player, play, count_all_cards, pick_up_pile
+import random
 
 def test_3_players():
     state = new_game(3)
@@ -147,9 +148,178 @@ def test_legal_moves_setup():
     moves = legal_moves(state)
     assert len(moves) == 20
 
+def test_legal_moves_face_down():
+    draw = Deck()
+    draw.reset_full()
+    face_down = draw.draw(Deck([Card(3,"spades"),Card(4,"hearts"),Card(2,"clubs")]))
+    players = [Player(face_down=face_down),Player()]
+    state = State(players,draw,phase="play")
+    moves = legal_moves(state)
+    assert len(moves) == 3
+
 def test_play_cards():
     state = new_game(2)
     cards = Deck(cards=[state.players[0].hand.cards[0],state.players[0].hand.cards[1]])
     state.play_cards(cards)
-    assert len(state.players[0].hand) == 4
+    assert len(state.players[state.turn].hand) == 4
     assert len(state.discard_pile) == 2
+
+def test_first_player():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(8,"spades"),Card(9,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(6,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    hand3 = full_deck.draw(Deck([Card(3,"hearts"),Card(2,"hearts"),Card(14,"hearts")]))
+    players = [Player(hand=hand1),Player(hand=hand2),Player(hand=hand3)]
+    state = State(players,full_deck)
+    choose_first_player(state)
+    assert state.turn == 2
+
+def test_first_player_tie():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(3,"spades"),Card(9,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(6,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    hand3 = full_deck.draw(Deck([Card(3,"hearts"),Card(2,"hearts"),Card(14,"hearts")]))
+    players = [Player(hand=hand1),Player(hand=hand2),Player(hand=hand3)]
+    state = State(players,full_deck)
+    choose_first_player(state)
+    assert state.turn == 0
+
+def test_play():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(3,"spades"),Card(9,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(6,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    hand3 = full_deck.draw(Deck([Card(3,"hearts"),Card(2,"hearts"),Card(14,"hearts")]))
+    discard = full_deck.draw(Deck([Card(3,"clubs")]))
+    players = [Player(hand=hand1),Player(hand=hand2),Player(hand=hand3)]
+    state = State(players,full_deck,discard_pile=discard,phase="play")
+    choose_first_player(state)
+
+    play(state,Card(9,"spades"))
+    assert len(state.players[0].hand) == 3
+    assert len(state.discard_pile) == 2
+
+def test_play_bomb():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(8,"spades"),Card(9,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(6,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    hand3 = full_deck.draw(Deck([Card(3,"hearts"),Card(10,"hearts"),Card(14,"hearts")]))
+    discard = full_deck.draw(Deck([Card(3,"clubs")]))
+    players = [Player(hand=hand1),Player(hand=hand2),Player(hand=hand3)]
+    state = State(players,full_deck,discard_pile=discard,phase="play")
+    choose_first_player(state)
+
+    play(state,Card(10,"hearts"))
+    assert len(state.players[2].hand) == 3
+    assert len(state.discard_pile) == 0
+    assert len(state.bomb_pile) == 2
+    assert state.turn == 2
+
+def test_play_4_of_a_kind():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(3,"spades"),Card(8,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(3,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    hand3 = full_deck.draw(Deck([Card(3,"hearts"),Card(10,"hearts"),Card(14,"hearts")]))
+    discard = full_deck.draw(Deck([Card(5,"hearts"),Card(3,"diamonds")]))
+    players = [Player(hand=hand1),Player(hand=hand2),Player(hand=hand3)]
+    state = State(players,full_deck,discard_pile=discard,phase="play")
+    choose_first_player(state)
+
+    play(state,Card(3,"spades"))
+    play(state,Card(3,"clubs"))
+    play(state, Card(3,"hearts"))
+    assert len(state.discard_pile) == 0
+    assert len(state.bomb_pile) == 5
+    assert state.turn == 2
+
+def test_no_refill():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(4,"spades"),Card(8,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(4,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    hand3 = full_deck.draw(Deck([Card(3,"hearts"),Card(10,"hearts"),Card(14,"hearts")]))
+    players = [Player(hand=hand1),Player(hand=hand2),Player(hand=hand3)]
+    state = State(players,Deck(),discard_pile=full_deck,phase="play")
+    choose_first_player(state)
+
+    play(state,Card(14,"hearts"))
+    assert len(state.players[2].hand) == 2
+
+def test_play_face_down_legal():
+    full_deck = Deck()
+    full_deck.reset_full()
+    face_down1 = full_deck.draw(Deck([Card(14,"spades"),Card(8,"spades"),Card(13,"spades")]))
+    face_down2 = full_deck.draw(Deck([Card(4,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    face_down3 = full_deck.draw(Deck([Card(3,"hearts"),Card(10,"hearts"),Card(14,"hearts")]))
+    players = [Player(face_down=face_down1),Player(face_down=face_down2),Player(face_down=face_down3)]
+    state = State(players,Deck(),discard_pile=full_deck,phase="play")
+
+    play(state,Card(14,"spades"))
+    assert len(state.discard_pile) == 44
+
+def test_winner():
+    full_deck = Deck()
+    full_deck.reset_full()
+    face_down1 = full_deck.draw(Deck([Card(14,"spades")]))
+    face_down2 = full_deck.draw(Deck([Card(4,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    face_down3 = full_deck.draw(Deck([Card(3,"hearts"),Card(10,"hearts"),Card(14,"hearts")]))
+    players = [Player(face_down=face_down1),Player(face_down=face_down2),Player(face_down=face_down3)]
+    state = State(players,Deck(),discard_pile=full_deck,phase="play")
+
+    play(state,Card(14,"spades"))
+    assert state.winner == 0
+    assert state.phase == "game over"
+
+def test_face_down_fail():
+    full_deck = Deck()
+    full_deck.reset_full()
+    face_down1 = full_deck.draw(Deck([Card(4,"spades")]))
+    face_down2 = full_deck.draw(Deck([Card(4,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    face_down3 = full_deck.draw(Deck([Card(3,"hearts"),Card(10,"hearts"),Card(14,"hearts")]))
+    players = [Player(face_down=face_down1),Player(face_down=face_down2),Player(face_down=face_down3)]
+    state = State(players,Deck(),discard_pile=full_deck,phase="play",turn=0)
+
+    play(state,Card(4,"spades"))
+    assert len(state.discard_pile) == 0
+    assert len(state.players[0].hand) == 46
+    assert state.turn == 1
+    assert state.winner == None
+
+def test_count_cards():
+    state = new_game(3)
+    for player in state.players:
+        pick = Deck()
+        for i in range(3):
+            card = player.hand.cards[i]
+            pick.add(card)
+        set_face_up(state,pick)
+    assert count_all_cards(state) == 52
+
+def test_game():
+    state = new_game(2)
+    for player in state.players:
+        pick = Deck()
+        for i in range(3):
+            card = player.hand.cards[i]
+            pick.add(card)
+        set_face_up(state,pick)
+    assert state.phase == "play"
+    assert count_all_cards(state) == 52
+
+    count = 0
+    while state.winner == None:
+        moves = legal_moves(state)
+        if len(moves) == 0:
+            pick_up_pile(state)
+        else:
+            pick = random.choice(moves)
+        play(state,pick)
+        assert count_all_cards == 52, f"{count}"
+
+        count += 1
+        if count > 1000:
+            raise ValueError("game not over after 1000 turns")

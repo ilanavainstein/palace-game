@@ -13,18 +13,13 @@ class Card:
         return self.number == card.number and self.suit == card.suit
 
 class Deck:
-    def __init__(self, cards=None, value=0, repeats=0):
+    def __init__(self, cards=None):
         if cards is None:
             cards = []
         self.cards = cards
-        self.value = value # only useful for the discard pile
-        if cards is not None:
-            self.update_value()
-        self.repeats = repeats # only useful for the discard pile
 
     def shuffle(self):
         random.shuffle(self.cards)
-        self.update_value()
         
     def draw(self,card=None):
         if len(self.cards) == 0:
@@ -40,7 +35,6 @@ class Deck:
                 for i in card.cards:
                     self.draw(i)
         
-        self.update_value()
         return card
 
 
@@ -49,26 +43,15 @@ class Deck:
         else: top = self.cards[-1].number
         if isinstance(card, Card):
             self.cards.append(card)
-            if top not in (0,2,10) and top == card.number:
-                self.repeats = self.repeats + 1
-            else:
-                self.repeats = 0
         elif isinstance(card, Deck):
             for i in card.cards:
                 self.cards.append(i)
-            for i in card.cards:
-                if top not in (0,2,10) and top == i.number:
-                    self.repeats += 1
-                else:
-                    break
-        self.update_value()
         
 
     def reset_full(self):
         for num in range(2,15):
             for suit in ["spades", "clubs", "hearts", "diamonds"]:
                 self.add(Card(num, suit))
-        self.update_value()
 
     def deal(self, num_players, count):
         decks = []
@@ -88,13 +71,37 @@ class Deck:
     def __len__(self):
         return len(self.cards)
 
-    def update_value(self):
-        self.value = 0
+    @property
+    def value(self):
+        value = 0
         for card in reversed(self.cards):
             if card.number != 9:
                 if card.number not in (2,10):
-                    self.value = card.number
+                    value = card.number
                 break
+        return value
+
+    @property
+    def repeats(self):
+        if len(self) == 0:
+            return 0
+        effective = []
+        prev = 0
+        for card in self.cards:
+            if card.number == 9:
+                effective.append(prev)
+            else:
+                effective.append(card.number)
+                prev = card.number
+
+        repeats = 0
+        top = effective[-1]
+        for card in reversed(self.cards):
+            if card.number == top:
+                repeats += 1
+            else:
+                break  
+        return repeats
 
     def __eq__(self, other): # checks of two Decks with unique cards have the same cards
         if len(self) != len(other):

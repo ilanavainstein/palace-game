@@ -105,11 +105,11 @@ def test_repeats():
     deck.add(Card(6,"spades"))
     deck.add(Card(6,"clubs"))
     deck.add(Card(6,"hearts"))
-    assert deck.repeats == 2
+    assert deck.repeats == 3
 
 def test_repeats_end():
     deck = Deck(cards=[Card(6,"spades"),Card(6,"hearts"),Card(5,"hearts")])
-    assert deck.repeats == 0
+    assert deck.repeats == 1
 
 def test_deck_eq():
     deck1 = Deck(cards=[Card(6,"spades"),Card(6,"hearts"),Card(5,"hearts")])
