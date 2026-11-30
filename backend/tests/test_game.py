@@ -321,6 +321,23 @@ def test_risk():
     assert len(state.discard_pile) == 2
     assert count_all_cards(state) == 52
 
+def test_risk_fail():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(4,"spades"),Card(8,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(4,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    hand3 = full_deck.draw(Deck([Card(3,"hearts"),Card(4,"hearts"),Card(5,"hearts")]))
+    players = [Player(hand=hand1),Player(hand=hand2),Player(hand=hand3)]
+    discard = full_deck.draw(Deck([Card(6,"spades")]))
+    full_deck.draw(Card(3,"spades"))
+    full_deck.add(Card(3,"spades"))
+    state = State(players,full_deck,discard_pile=discard,phase="play",turn=2)
+    assert state.draw_pile.cards[-1].number == 3
+    risk(state)
+    assert len(state.players[2].hand) == 5
+    assert len(state.discard_pile) == 0
+    assert count_all_cards(state) == 52
+
 def test_game():
     state = new_game(4)
     for player in state.players:
@@ -351,3 +368,17 @@ def test_game():
     winner = state.players[state.winner]
     for deck in (winner.hand, winner.face_up, winner.face_down):
         assert len(deck) == 0
+
+def generic_game():
+    full_deck = Deck()
+    full_deck.reset_full()
+    hand1 = full_deck.draw(Deck([Card(4,"spades"),Card(8,"spades"),Card(13,"spades")]))
+    hand2 = full_deck.draw(Deck([Card(4,"clubs"),Card(11,"clubs"),Card(12,"clubs")]))
+    face_down1 = full_deck.draw(Deck([Card(5,"hearts"),Card(6,"hearts"),Card(7,"hearts")]))
+    face_down2 = full_deck.draw(Deck([Card(2,"spades"),Card(3,"clubs"),Card(4,"hearts")]))
+    face_up1 = full_deck.draw(Deck([Card(12,"spades"),Card(13,"hearts"),Card(2,"clubs")]))
+    face_up2 = full_deck.draw(Deck([Card(8,"clubs"),Card(9,"clubs"),Card(10,"clubs")]))
+    players = [Player(hand=hand1,face_up=face_up1,face_down=face_down1),Player(hand=hand2,face_up=face_up2,face_down=face_down2)]
+    discard = full_deck.draw(Deck([Card(6,"spades"),Card(9,"hearts")]))
+    state = State(players,full_deck,discard_pile=discard,phase="play",turn=1)
+    return state

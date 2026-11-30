@@ -15,6 +15,15 @@ class Player:
             face_down = Deck()
         self.face_down = face_down
 
+    def playing_deck(self):
+        if len(self.hand) > 0:
+            return self.hand
+        if len(self.face_up) > 0:
+            return self.face_up
+        if len(self.face_down) > 0:
+            return self.face_down
+        return None
+
 class State:
     def __init__(self,players,draw_pile,discard_pile=None,bomb_pile=None,turn=0,winner=None,phase="setup"):
         self.players = players
@@ -30,14 +39,9 @@ class State:
         self.phase = phase
 
     def play_cards(self,cards):
-        if len(self.players[self.turn].hand) > 0:
-            self.players[self.turn].hand.draw(cards)
-            self.discard_pile.add(cards)
-        elif len(self.players[self.turn].face_up) > 0:
-            self.players[self.turn].face_up.draw(cards)
-            self.discard_pile.add(cards)
-        elif len(self.players[self.turn].face_down) > 0:
-            self.players[self.turn].face_down.draw(cards)
+        deck = self.players[self.turn].playing_deck()
+        if deck is not None:
+            deck.draw(cards)
             self.discard_pile.add(cards)
         else:
             raise ValueError("game over")
@@ -82,7 +86,11 @@ def new_game(num_players):
 
     return State(players, full_deck)
 
-def set_face_up(state,pick): # pick must be a deck, should have 3 cards
+def set_face_up(state,pick):
+    if not isinstance(pick, Deck):
+        raise ValueError("must choose a Deck")
+    if len(pick) != 3:
+        raise ValueError("must choose 3 cards")
     player = state.turn
     if state.phase != "setup":
         raise ValueError("not in setup")
@@ -212,5 +220,8 @@ def risk(state):
     if can_play(state,draw):
         state.players[state.turn].hand.add(draw)
         play(state,draw)
+        return draw, True
     else:
+        state.discard_pile.add(draw)
         pick_up_pile(state)
+        return draw, False
