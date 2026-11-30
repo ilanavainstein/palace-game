@@ -185,7 +185,7 @@ def play(state,pick):
     state.play_cards(pick)
     if playable == False:
         pick_up_pile(state)
-        return
+        return False
 
     while len(player.hand) < 3:
         if len(state.draw_pile) == 0:
@@ -203,10 +203,11 @@ def play(state,pick):
     if len(player.hand) == 0 and len(player.face_up) == 0 and len(player.face_down) == 0:
         state.winner = state.turn
         state.phase = "game over"
-        return
+        return True
 
     if next_turn:
         state.turn = (state.turn+1) % len(state.players)
+    return True
 
 def pick_up_pile(state):
     state.players[state.turn].hand.add(state.discard_pile)
