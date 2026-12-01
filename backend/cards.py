@@ -7,6 +7,7 @@ class Card:
 
     def __str__(self):
         numbers = {2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "10", 11: "Jack", 12: "Queen", 13: "King", 14: "Ace"}
+        suits = {"spades": "♠","clubs": "♣","hearts":"♥","diamonds":"♦"}
         return f"{numbers[self.number]} of {self.suit}"
 
     def __eq__(self, card):
@@ -96,8 +97,8 @@ class Deck:
 
         repeats = 0
         top = effective[-1]
-        for card in reversed(self.cards):
-            if card.number == top:
+        for card in reversed(effective):
+            if card == top:
                 repeats += 1
             else:
                 break  

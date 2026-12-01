@@ -111,6 +111,12 @@ def test_repeats_end():
     deck = Deck(cards=[Card(6,"spades"),Card(6,"hearts"),Card(5,"hearts")])
     assert deck.repeats == 1
 
+def test_repeats_nine():
+    deck = Deck([Card(6,"spades"),Card(6,"hearts"),Card(6,"clubs"),Card(9,"hearts")])
+    assert deck.repeats == 4
+    deck = Deck([Card(6,"spades"),Card(6,"hearts"),Card(9,"clubs"),Card(6,"clubs")])
+    assert deck.repeats == 4
+
 def test_deck_eq():
     deck1 = Deck(cards=[Card(6,"spades"),Card(6,"hearts"),Card(5,"hearts")])
     deck2 = Deck(cards=[Card(6,"spades"),Card(6,"hearts"),Card(5,"hearts")])

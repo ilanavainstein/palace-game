@@ -56,6 +56,22 @@ class State:
         self.bomb_pile.add(self.discard_pile)
         self.discard_pile.cards = []
 
+class Record:
+    def __init__(self,player,cards=None,success=True,action="play",burned=False,reason_burned=None,go_again=False,picked_up=0,winner=None):
+        self.player = player
+        if isinstance(cards,Deck):
+            cards = cards.cards
+        if cards is not None:
+            self.cards = list(cards)
+        else: self.cards = cards
+        self.success = success
+        self.action = action
+        self.burned = burned
+        self.reason_burned = reason_burned
+        self.go_again = go_again
+        self.picked_up = picked_up
+        self.winner = winner
+
 def count_all_cards(state): # used for testing
     count = 0
     for player in state.players:
@@ -166,7 +182,7 @@ def legal_moves(state):
                moves.append(Deck(list(combo)))
     return moves
 
-def play(state,pick):
+def play(state,pick,action="play"):
     player = state.players[state.turn]
     if state.phase != "play":
         raise ValueError("not in play")
@@ -181,38 +197,59 @@ def play(state,pick):
     playable = True
     if len(player.hand) == 0 and len(player.face_up) == 0: # playing from face down cards
         playable = can_play(state,pick)
+        action = "flip"
     
     state.play_cards(pick)
     if playable == False:
+        record = Record(player=state.turn,cards=pick,success=False,action="flip",picked_up=len(state.discard_pile))
         pick_up_pile(state)
-        return False
+        return record
 
     while len(player.hand) < 3:
         if len(state.draw_pile) == 0:
             break
         state.draw_card()
 
-    next_turn = True
+    go_again = False
+    burned = False
+    reason_burned = None
     if pick.cards[0].number == 2:
-        next_turn = False
+        go_again = True
+        burned = True
+        reason_burned = "2"
     repeats = state.discard_pile.repeats
-    if pick.cards[0].number == 10 or repeats >= 4:
+    if pick.cards[0].number == 10:
         state.bomb()
-        next_turn = False
+        go_again = True
+        burned = True
+        reason_burned = "10"
+    elif repeats >= 4:
+        state.bomb()
+        go_again = True
+        burned = True
+        reason_burned = "4"
 
+    winner = None
     if len(player.hand) == 0 and len(player.face_up) == 0 and len(player.face_down) == 0:
         state.winner = state.turn
         state.phase = "game over"
-        return True
+        winner = state.turn
 
-    if next_turn:
+    record = Record(player=state.turn,cards=pick,success=True,action=action,burned=burned,reason_burned=reason_burned,go_again=go_again,winner=winner)
+
+    if not go_again:
         state.turn = (state.turn+1) % len(state.players)
-    return True
 
-def pick_up_pile(state):
+    return record
+
+def pick_up_pile(state,action="pick up"):
+    num_picked_up = len(state.discard_pile)
     state.players[state.turn].hand.add(state.discard_pile)
     state.discard_pile.cards = []
+    record = Record(player=state.turn,success=False,action=action,picked_up=num_picked_up)
     state.turn = (state.turn+1) % len(state.players)
+
+    return record
 
 def risk(state):
     if len(state.draw_pile) == 0:
@@ -220,9 +257,7 @@ def risk(state):
     draw = state.draw_pile.draw()
     if can_play(state,draw):
         state.players[state.turn].hand.add(draw)
-        play(state,draw)
-        return draw, True
+        play(state,draw,action="risk")
     else:
         state.discard_pile.add(draw)
-        pick_up_pile(state)
-        return draw, False
+        pick_up_pile(state,action="risk")

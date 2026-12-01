@@ -1,6 +1,6 @@
 from cards import Card, Deck
 from game import legal_moves, set_face_up, pick_up_pile, can_play, risk
-import random, math
+import random, math, copy
 
 def score_face_up(option):
     # the best strategy is to pick the 3 best cards
@@ -26,8 +26,9 @@ def score_play(state, option):
     else:
         score = score / (2 ** len(option))
     
-    current_repeats = state.discard_pile.repeats
-    if (state.discard_pile.value > 0 and option.cards[0].number == state.discard_pile.value and len(option) + current_repeats >= 4) or len(option) >= 4:
+    deck_copy = copy.deepcopy(state.discard_pile)
+    deck_copy.add(option)
+    if deck_copy.repeats >= 4:
         score += 50
     return score
     
