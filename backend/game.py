@@ -257,7 +257,8 @@ def risk(state):
     draw = state.draw_pile.draw()
     if can_play(state,draw):
         state.players[state.turn].hand.add(draw)
-        play(state,draw,action="risk")
+        record = play(state,draw,action="risk")
     else:
         state.discard_pile.add(draw)
-        pick_up_pile(state,action="risk")
+        record = pick_up_pile(state,action="risk")
+    return record

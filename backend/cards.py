@@ -6,9 +6,9 @@ class Card:
         self.suit = suit
 
     def __str__(self):
-        numbers = {2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "10", 11: "Jack", 12: "Queen", 13: "King", 14: "Ace"}
+        numbers = {2: "2", 3: "3", 4: "4", 5: "5", 6: "6", 7: "7", 8: "8", 9: "9", 10: "10", 11: "J", 12: "Q", 13: "K", 14: "A"}
         suits = {"spades": "♠","clubs": "♣","hearts":"♥","diamonds":"♦"}
-        return f"{numbers[self.number]} of {self.suit}"
+        return f"{numbers[self.number]}{suits[self.suit]}"
 
     def __eq__(self, card):
         return self.number == card.number and self.suit == card.suit
@@ -67,7 +67,7 @@ class Deck:
         card_list = []
         for i in self.cards:
             card_list.append(str(i))
-        return "\n".join(card_list)
+        return ", ".join(card_list)
 
     def __len__(self):
         return len(self.cards)

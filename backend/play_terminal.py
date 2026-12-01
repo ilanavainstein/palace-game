@@ -89,10 +89,37 @@ def display(state):
     print()
     print()
 
+def print_comment(record):
+    if record.cards is not None:
+        cards = ", ".join([str(card) for card in record.cards])
+    who = "You" if record.player == 0 else f"Player {record.player}"
+    go_again = "Go again." if record.player == 0 else f"Player {record.player} goes again."
+    if record.action == "play":
+        print(f"{who} played {cards}.")
+    elif record.action == "flip" or record.action == "risk":
+        if record.success:
+            print(f"{who} picked {cards}. Success!")
+        else:
+            print(f"{who} picked {cards}. Pick up {record.picked_up} cards!")
+    elif record.action == "pick up":
+        print(f"No legal moves. {who} picked up {record.picked_up} cards.")
+    if record.burned:
+        if record.reason_burned == "2":
+            print(f"Reset! {go_again}.")
+        elif record.reason_burned == "10":
+            print(f"Bomb! {go_again}")
+        elif record.reason_burned == "4":
+            print(f"Four of a kind! {go_again}")
+    if record.winner is not None:
+        if record.winner == 0:
+            print("You win!")
+        else:
+            print(f"Player {record.winner} wins.")
+
 def game(num_players):
     state = new_game(num_players)
     display(state)
-    face_up_index = ask("Pick 3 cards from your hand to put face-up: ",len(state.players[0].hand))
+    face_up_index = ask("Pick 3 cards from your hand to put face-up: ",len(state.players[0].hand),3)
     if face_up_index is None: return # quit
     face_up_choice = [state.players[0].hand.cards[i] for i in face_up_index]
     set_face_up(state,Deck(face_up_choice))
@@ -114,9 +141,8 @@ def game(num_players):
         if len(legal_moves(state)) > 0:
             if len(state.players[state.turn].hand) > 0 or len(state.players[state.turn].face_up) > 0: # playing from hand or face-up
                 if state.turn == 0:
-                    pick = Deck()
                     while True:
-                        pick_index = ask("Pick a card/cards: ",len(state.players[0].playing_deck()),3)
+                        pick_index = ask("Pick a card/cards: ",len(state.players[0].playing_deck()))
                         if pick_index is None: return # quit
                         pick = Deck([state.players[0].playing_deck().cards[i] for i in pick_index])
                         if pick not in legal_moves(state):
@@ -126,19 +152,6 @@ def game(num_players):
                 else:
                     pick = bot_choose(state)
                     input()
-                    if len(pick) == 1:
-                        print(f"Player {state.turn} plays {pick.cards[0]}.")
-                    elif len(pick) == 2:
-                        print(f"Player {state.turn} plays {pick.cards[0]} and {pick.cards[1]}.")
-                    elif len(pick) == 3:
-                        print(f"Player {state.turn} plays {pick.cards[0]}, {pick.cards[1]},and {pick.cards[2]}.")
-                    elif len(pick) == 4:
-                        print(f"Player {state.turn} plays {pick.cards[0]}, {pick.cards[1]}, {pick.cards[2]}, and {pick.cards[3]}.")
-                four_of_a_kind = False
-                deck_copy = copy.deepcopy(state.discard_pile)
-                deck_copy.add(pick)
-                if deck_copy.repeats >= 4:
-                    four_of_a_kind = True
                 
             else: # playing from face-down
                 if state.turn == 0:
@@ -150,44 +163,7 @@ def game(num_players):
                     pick = bot_choose(state).cards[0]
                     input()
 
-                four_of_a_kind = False
-                deck_copy = copy.deepcopy(state.discard_pile)
-                deck_copy.add(pick)
-                if deck_copy.repeats >= 4:
-                    four_of_a_kind = True
-
-                if can_play(state,pick):
-                    if state.turn == 0:
-                        print(f"You picked {pick}, success!")
-                    else:
-                        print(f"Player {state.turn} picked {pick}, success!")
-                else:
-                    if state.turn == 0:
-                        print(f"You picked {pick}, pick up!")
-                    else:
-                        print(f"Player {state.turn} picked {pick}, picks up!")
-            if isinstance(pick, Card):
-                number = pick.number
-            else:
-                number = pick.cards[-1].number
-            if number == 10:
-                if state.turn == 0:
-                    print("Bomb! Go again.")
-                else:
-                    print(f"Bomb! Player {state.turn} goes again.")
-            elif number == 2:
-                if state.turn == 0:
-                    print("Reset! Go again.")
-                else:
-                    print(f"Reset! Player {state.turn} goes again.")
-            elif four_of_a_kind:
-                if state.turn == 0:
-                    print(f"4 of a kind! Go again.")
-                else:
-                    print(f"4 of a kind! Player {state.turn} goes again.")
-
-            play(state,pick)
-            display(state)
+            record = play(state,pick)
 
         else: # no legal moves
             if len(state.draw_pile) > 0:
@@ -203,54 +179,13 @@ def game(num_players):
                     elif pick == "risk":
                         pick = 1
                 if pick == 0:
-                    if state.turn != 0:
-                        print(f"Player {state.turn} picks up!")
-                    pick_up_pile(state)
+                    record = pick_up_pile(state)
                 elif pick == 1:
-                    draw = state.draw_pile.cards[-1]
-                    if can_play(state,draw):
-                        if state.turn == 0:
-                            print(f"You picked {draw}, success!")
-                        else:
-                            print(f"Player {state.turn} picked {draw}, success!")
-                    else:
-                        if state.turn == 0:
-                            print(f"You picked {draw}, pick up!")
-                        else:
-                            print(f"Player {state.turn} picked {draw}, picks up!")
-
-                    four_of_a_kind = False
-                    deck_copy = copy.deepcopy(state.discard_pile)
-                    deck_copy.add(draw)
-                    if deck_copy.repeats >= 4:
-                        four_of_a_kind = True
-                    if draw.number == 10:
-                        if state.turn == 0:
-                            print("Bomb! Go again.")
-                        else:
-                            print(f"Bomb! Player {state.turn} goes again.")
-                    elif draw.number == 2:
-                        if state.turn == 0:
-                            print("Reset! Go again.")
-                        else:
-                            print(f"Reset! Player {state.turn} goes again.")
-                    elif four_of_a_kind:
-                        if state.turn == 0:
-                            print(f"4 of a kind! Go again.")
-                        else:
-                            print(f"4 of a kind! Player {state.turn} goes again.")
-                    risk(state)
-                display(state)
+                    record = risk(state)
             else:
-                if state.turn == 0:
-                    print("No legal moves, pick up.")
-                else:
-                    print(f"No legal moves, Player {state.turn} picks up.")
-                pick_up_pile(state)
-
-    if state.winner == 0:
-        print("You win!")
-    else:
-        print(f"Player {state.winner} wins!")
+                record = pick_up_pile(state)
+        
+        display(state)
+        print_comment(record)
 
 game(2)
