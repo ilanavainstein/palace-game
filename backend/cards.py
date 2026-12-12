@@ -40,8 +40,6 @@ class Deck:
 
 
     def add(self, card):
-        if len(self) == 0: top = 0
-        else: top = self.cards[-1].number
         if isinstance(card, Card):
             self.cards.append(card)
         elif isinstance(card, Deck):

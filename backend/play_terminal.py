@@ -1,7 +1,6 @@
 from cards import Card, Deck
-from game import legal_moves, new_game, set_face_up, can_play, play, pick_up_pile, risk
+from game import legal_moves, new_game, set_face_up, play, pick_up_pile, risk
 from bots import bot_choose
-import copy
 
 def ask(prompt, options, mandatory=None):
     while True:
@@ -93,23 +92,26 @@ def print_comment(record):
     if record.cards is not None:
         cards = ", ".join([str(card) for card in record.cards])
     who = "You" if record.player == 0 else f"Player {record.player}"
-    go_again = "Go again." if record.player == 0 else f"Player {record.player} goes again."
+    go_again = " Go again." if record.player == 0 else f" Player {record.player} goes again."
+    pick_up = ""
+    pick_up = f"{record.picked_up} cards" if record.picked_up > 1 else f"{record.picked_up} card"
+    if record.winner is not None: go_again = ""
     if record.action == "play":
         print(f"{who} played {cards}.")
     elif record.action == "flip" or record.action == "risk":
         if record.success:
             print(f"{who} picked {cards}. Success!")
         else:
-            print(f"{who} picked {cards}. Pick up {record.picked_up} cards!")
+            print(f"{who} picked {cards}. Pick up {pick_up}!")
     elif record.action == "pick up":
-        print(f"No legal moves. {who} picked up {record.picked_up} cards.")
+        print(f"No legal moves. {who} picked up {pick_up}.")
     if record.burned:
         if record.reason_burned == "2":
-            print(f"Reset! {go_again}.")
+            print(f"Reset!{go_again}")
         elif record.reason_burned == "10":
-            print(f"Bomb! {go_again}")
+            print(f"Bomb!{go_again}")
         elif record.reason_burned == "4":
-            print(f"Four of a kind! {go_again}")
+            print(f"Four of a kind!{go_again}")
     if record.winner is not None:
         if record.winner == 0:
             print("You win!")

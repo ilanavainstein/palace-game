@@ -61,10 +61,11 @@ class Record:
         self.player = player
         if isinstance(cards,Deck):
             cards = cards.cards
-        if cards is not None:
             self.cards = list(cards)
+        elif isinstance(cards,Card):
+            self.cards = [cards]
         else: self.cards = cards
-        self.success = success
+        self.success = success # for flips and risks
         self.action = action
         self.burned = burned
         self.reason_burned = reason_burned
@@ -242,11 +243,11 @@ def play(state,pick,action="play"):
 
     return record
 
-def pick_up_pile(state,action="pick up"):
+def pick_up_pile(state,action="pick up",card=None):
     num_picked_up = len(state.discard_pile)
     state.players[state.turn].hand.add(state.discard_pile)
     state.discard_pile.cards = []
-    record = Record(player=state.turn,success=False,action=action,picked_up=num_picked_up)
+    record = Record(player=state.turn,cards=card,success=False,action=action,picked_up=num_picked_up)
     state.turn = (state.turn+1) % len(state.players)
 
     return record
@@ -260,5 +261,5 @@ def risk(state):
         record = play(state,draw,action="risk")
     else:
         state.discard_pile.add(draw)
-        record = pick_up_pile(state,action="risk")
+        record = pick_up_pile(state,action="risk",card=draw)
     return record
