@@ -1,23 +1,22 @@
 RULES
-1. each player draws three cards and puts them face down
-2. each player draws six cards and chooses three to place face up on top of the face down cards
-3. the top card is drawn from the deck
-4. the player with the lowest card starts
-    - if players have the same lowest card, pick the player with the lowest card of the two left, and if both have the same second-lowest card, pick the player with the lowest card of the one card left; if all three are the same, pick randomly
-
-repeat for each round:
-5. player chooses cards to play:
-    - if card is not a power card, it must be placed on top of a card with less than or equal number (ace is highest)
-    - player can play multiple cards at once if they are the same number
-    - power cards can be played on top of anything:
-        - 2 (reset): player can play anything on top of it
-        - 10 (bomb): clears the deck, player can play anything
-        - 7 (7 or below): next player must play a 7 or below
-        - 9 (invisible): next player must play on top of the previous card
-    - if the pile has 4 cards of the same number, it clears and the player who plays the last card goes again (functions as a 10)
-    - if player can't play anything, choose to pick up the pile or use the top card of the draw pile; if it's not a valid card, pick up the pile plus this card
-6. if there are cards left in the draw pile and player has less than 3 cards, draw a card
-
-7. when the player uses all their cards and there are no cards left in the draw pile, use the three face-up cards
-8. when the only cards left are the face-down cards, pick randomly
-9. the player the finish all their cards first wins
+The object of the game is to run out of cards before everyone else!
+1. Draw 3 cards from the deck without looking at them and place them face-down.
+2. Draw 6 more cards from the deck, and can look at them.
+3. Pick 3 cards to place face-up on top of your face-down cards.
+4. Determine who goes first: if someone has the lowest card, they go first. If there's a tie, whoever has the second-lowest out of them card starts, etc.
+5. Go around in a circle, placing cards on top of the discard pile.
+    - If your card isn't a power card, it must be at least the number of the card below it (Aces are high).
+    - Power cards can go on top of any card:
+        - 2: reset the deck and go again
+        - 10: bomb the deck and go again
+        - 7: the next player must play 7 or below
+        - 9: invisible, so the next player must play on the card below
+    - You can play multiple cards as long as they have the same number.
+    - If you play a card that is the fourth in a row of the same number, bomb the deck and go again.
+    - If you can't play, you can choose to either:
+        - Pick up the deck and skip your turn
+        - Risk it: draw the top card: if it can be played, play it and go to the next person's turn, but if not, pick up the pile plus this card and skip your turn.
+6. After your turn, if you have less than 3 cards in your hand, draw however many you need to have 3 cards.
+7. When the draw pile runs out, play from your face-up cards.
+8. When you finish your face-up cards, pick randomly from your face-down cards.
+9. Whoever runs out of cards first wins!
