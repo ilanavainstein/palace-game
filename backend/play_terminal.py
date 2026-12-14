@@ -1,4 +1,4 @@
-from cards import Card, Deck
+from cards import Deck
 from game import legal_moves, new_game, set_face_up, play, pick_up_pile, risk
 from bots import bot_choose
 
@@ -50,13 +50,7 @@ def display(state):
         if top.number != 9:
             print(f"{top}\t({len(state.discard_pile)} cards)")
         else:
-            effective = "nothing"
-            for n in reversed(state.discard_pile.cards):
-                if n.number == 9:
-                    continue
-                else:
-                    effective = n
-                    break
+            effective = state.discard_pile.effective
             print(f"{top} (over {effective})\t({len(state.discard_pile)} cards)")
     else:
         print("0 cards in discard pile")

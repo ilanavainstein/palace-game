@@ -71,14 +71,18 @@ class Deck:
         return len(self.cards)
 
     @property
-    def value(self):
-        value = 0
+    def effective(self):
         for card in reversed(self.cards):
             if card.number != 9:
-                if card.number not in (2,10):
-                    value = card.number
-                break
-        return value
+                return card
+        return None
+
+    @property
+    def value(self):
+        card = self.effective
+        if card is None or card.number in (2,10):
+            return 0
+        return card.number
 
     @property
     def repeats(self):

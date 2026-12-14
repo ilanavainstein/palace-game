@@ -36,7 +36,7 @@ class State:
         self.bomb_pile = bomb_pile
         self.turn = turn
         self.winner = winner
-        self.phase = phase
+        self.phase = phase # setup, play, game over
 
     def play_cards(self,cards):
         deck = self.players[self.turn].playing_deck()
@@ -182,6 +182,28 @@ def legal_moves(state):
            for combo in itertools.combinations(repeat,j):
                moves.append(Deck(list(combo)))
     return moves
+
+def turn_options(state, viewer): # for the server
+    if state.turn != viewer:
+        return [], [], None
+    legal = legal_moves(state)
+    if state.phase == "setup":
+        return [deck.cards for deck in legal_moves(state)], ["setup"], "hand"
+    playing_str = None
+    if len(state.players[viewer].hand) > 0:
+        playing_str = "hand"
+    elif len(state.players[viewer].face_up) > 0:
+        playing_str = "face_up"
+    elif len(state.players[viewer].face_down) > 0:
+        return [i for i in range(len(state.players[viewer].face_down))], ["play"], "face_down"
+    else: return [], [], None
+    if legal:
+        return [deck.cards for deck in legal], ["play"], playing_str
+    else:
+        if len(state.draw_pile) > 0:
+            return [], ["pick up", "risk"], playing_str
+        else:
+            return [], ["pick up"], playing_str
 
 def play(state,pick,action="play"):
     player = state.players[state.turn]
