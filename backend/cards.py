@@ -106,7 +106,7 @@ class Deck:
                 break  
         return repeats
 
-    def __eq__(self, other): # checks of two Decks with unique cards have the same cards
+    def __eq__(self, other): # checks if two Decks have the same cards
         if len(self) != len(other):
             return False
         for card in self.cards:

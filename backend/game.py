@@ -183,7 +183,7 @@ def legal_moves(state):
                moves.append(Deck(list(combo)))
     return moves
 
-def turn_options(state, viewer): # for the server
+def turn_options(state, viewer): # for the server: returns legal moves as a list of lists of cards, action, playing deck
     if state.turn != viewer:
         return [], [], None
     legal = legal_moves(state)
@@ -195,7 +195,7 @@ def turn_options(state, viewer): # for the server
     elif len(state.players[viewer].face_up) > 0:
         playing_str = "face_up"
     elif len(state.players[viewer].face_down) > 0:
-        return [i for i in range(len(state.players[viewer].face_down))], ["play"], "face_down"
+        return [i for i in range(len(state.players[viewer].face_down))], ["flip"], "face_down"
     else: return [], [], None
     if legal:
         return [deck.cards for deck in legal], ["play"], playing_str

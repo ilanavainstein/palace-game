@@ -1,5 +1,5 @@
 from cards import Card
-from game import turn_options
+from game import turn_options, Record
 
 def card_to_json(card):
     if card is None:
@@ -7,6 +7,15 @@ def card_to_json(card):
     if not isinstance(card, Card):
         raise ValueError("not a card")
     return {"number": card.number, "suit": card.suit}
+
+def record_to_json(record):
+    if record is None:
+        return None
+    if not isinstance(record, Record):
+        raise ValueError("not a record")
+    return {"player": record.player, "cards": [card_to_json(card) for card in record.cards], "success": record.success, 
+            "action": record.action, "burned": record.burned, "reason_burned": record.reason_burned,
+            "go_again": record.go_again, "picked_up": record.picked_up, "winner": record.winner}
 
 def top_of_deck(deck):
     return deck.cards[-1] if deck.cards else None
