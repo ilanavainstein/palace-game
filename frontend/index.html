@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charaset="utf-8">
+    <title>Palace</title>
+</head>
+<body>
+    <h1>Palace</h1>
+
+    <button id="help-button">?</button>
+    <div id="instructions" hidden>
+        <button id="close-help">Close</button>
+        <h2>Instructions</h2>
+        <p>The object of the game is to run out of cards before everyone else!</p>
+        <ol>
+            <li>Draw 3 cards from the deck without looking at them and place them face-down.</li>
+            <li>Draw 6 more cards from the deck, and you can look at them.</li>
+            <li>Pick 3 cards to place face-up on top of your face-down cards.</li>
+            <li>Determine who goes first: if someone has the lowest card, they go first. If there's a tie, whoever has the second-lowest out of them card starts, etc.</li>
+            <li>Go around in a circle, placing cards on top of the discard pile.
+                <ul>
+                    <li>If your card isn't a power card, it must be at least the number of the card below it (Aces are high).</li>
+                    <li>Power cards can go on top of any card:
+                        <ul>
+                            <li><b>2</b>: reset the deck and go again</li>
+                            <li><b>10</b>: bomb the deck and go again</li>
+                            <li><b>7</b>: the next player must play 7 or below</li>
+                            <li><b>9</b>: invisible, so the next player must play on the card below</li>
+                        </ul>
+                    </li>
+                    <li>You can play multiple cards as long as they have the same number.</li>
+                    <li>If you play a card that is the fourth in a row of the same number, the deck bombs and go again.</li>
+                    <li>If you can't play, you can choose to either:
+                        <ul>
+                            <li>Pick up the deck and skip your turn</li>
+                            <li>Risk it and draw the top card: if it can be played, play it and go to the next person's turn, but if not, pick up the pile plus this card and skip your turn.</li>
+                        </ul>
+                    </li>
+                </ul>
+            </li>
+            <li>After your turn, if you have less than 3 cards in your hand, draw however many you need to have 3 cards.</li>
+            <li>When the draw pile runs out and you finish your hand, play from your face-up cards.</li>
+            <li>When you finish your face-up cards, pick randomly from your face-down cards.</li>
+            <li>Whoever runs out of cards first wins!</li>
+        </ol>
+    </div>
+
+    <div id="start-screen">
+        <p>How many players?</p>
+        <button data-players="2">2 players</button>
+        <button data-players="3">3 players</button>
+        <button data-players="4">4 players</button>
+    </div>
+
+    <div id="game" hidden>
+        <h2>Opponents</h2>
+        <div id="opponents"></div>
+
+        <h2>Table</h2>
+        <div id="table"></div>
+
+        <h2>Your cards</h2>
+        <div id="hand"></div>
+        <div id="face-up"></div>
+        <div id="face-down"></div>
+        <button id="submit" hidden>Confirm</button>
+        <p id="message"></p>
+        <p id="status"></p>
+    </div>
+    
+    <button id="new-game" hidden>New game</button>
+
+    <script src="script.js"></script>
+
+</body>
+</html>
