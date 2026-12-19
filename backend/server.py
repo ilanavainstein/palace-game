@@ -31,20 +31,24 @@ app.add_middleware(
 )
 
 def run_bots(state):
-    records = []
+    steps = []
     k = 0
     while state.turn != VIEWER and state.phase == "play":
         if k >= 1000:
             raise RuntimeError(f"run bots exceeded 1000 steps at turn={state.turn}")
         pick = bot_choose(state)
-        if pick == "pick up":
-            records.append(pick_up_pile(state))
-        elif pick == "risk":
-            records.append(risk(state))
+        if isinstance(pick, str):
+            if pick == "pick up":
+                steps.append(make_step(state, pick_up_pile(state)))
+            elif pick == "risk":
+                steps.append(make_step(state, risk(state)))
         else:
-            records.append(play(state, pick))
+            steps.append(make_step(state, play(state, pick)))
         k += 1
-    return records
+    return steps
+
+def make_step(state, record):
+    return {"record": record_to_json(record), "state": make_view(state, VIEWER)}
 
 @app.post("/games")
 def create_game(num_players: int=2):
@@ -95,8 +99,8 @@ def set_up_endpoint(game_id: str, body: SetupIn):
         face_up_choice_bot = bot_choose(state)
         set_face_up(state, face_up_choice_bot)
 
-    records = run_bots(state)
-    return {"state": make_view(state), "records": [record_to_json(r) for r in records]}
+    steps = run_bots(state)
+    return {"state": make_view(state), "steps": steps}
 
 @app.post("/games/{game_id}/play")
 def play_endpoint(game_id: str, body: Play):
@@ -133,12 +137,12 @@ def play_endpoint(game_id: str, body: Play):
             raise HTTPException(status_code=400, detail=f"Pick a card between 1 and {len(zone)}")
         picks = [zone.cards[body.position-1]]
     try:
-        record = play(state, Deck(picks))
+        steps = [make_step(state, play(state, Deck(picks)))]
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    records = [record] + run_bots(state)
-    return {"state": make_view(state), "records": [record_to_json(r) for r in records]}
+    steps.extend(run_bots(state))
+    return {"state": make_view(state), "steps": steps}
     
 @app.post("/games/{game_id}/pick_up")
 def pick_up_endpoint(game_id: str):
@@ -154,12 +158,12 @@ def pick_up_endpoint(game_id: str):
         raise HTTPException(status_code=400, detail="Not in play")
 
     try:
-        record = pick_up_pile(state)
+        steps = [make_step(state, pick_up_pile(state))]
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    records = [record] + run_bots(state)
-    return {"state": make_view(state), "records": records}
+    steps.extend(run_bots(state))
+    return {"state": make_view(state), "steps": steps}
 
 @app.post("/games/{game_id}/risk")
 def risk_endpoint(game_id: str):
@@ -175,9 +179,9 @@ def risk_endpoint(game_id: str):
         raise HTTPException(status_code=400, detail="Not in play")
 
     try:
-        record = risk(state)
+        steps = [make_step(state, risk(state))]
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    records = [record] + run_bots(state)
-    return {"state": make_view(state), "records": records}
+    steps.extend(run_bots(state))
+    return {"state": make_view(state), "steps": steps}

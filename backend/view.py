@@ -13,7 +13,7 @@ def record_to_json(record):
         return None
     if not isinstance(record, Record):
         raise ValueError("not a record")
-    return {"player": record.player, "cards": [card_to_json(card) for card in record.cards], "success": record.success, 
+    return {"player": record.player, "cards": [card_to_json(card) for card in (record.cards or [])], "success": record.success, 
             "action": record.action, "burned": record.burned, "reason_burned": record.reason_burned,
             "go_again": record.go_again, "picked_up": record.picked_up, "winner": record.winner}
 
