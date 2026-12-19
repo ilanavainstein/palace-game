@@ -1,4 +1,4 @@
-RULES
+INSTRUCTIONS
 The object of the game is to run out of cards before everyone else!
 1. Draw 3 cards from the deck without looking at them and place them face-down.
 2. Draw 6 more cards from the deck, and you can look at them.
@@ -20,3 +20,10 @@ The object of the game is to run out of cards before everyone else!
 7. When the draw pile runs out and you finish your hand, play from your face-up cards.
 8. When you finish your face-up cards, pick randomly from your face-down cards.
 9. Whoever runs out of cards first wins!
+
+
+How to run:
+- Install fastapi uvicorn if you don't have it already (pip install fastapi uvicorn)
+- cd to backend
+- Run python -m uvicorn server:app
+- Go to http://127.0.0.1:5500/frontend/index.html
