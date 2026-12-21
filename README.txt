@@ -26,4 +26,4 @@ How to run:
 - Install fastapi uvicorn if you don't have it already (pip install fastapi uvicorn)
 - cd to backend
 - Run python -m uvicorn server:app
-- Go to http://127.0.0.1:5500/frontend/index.html
+- Right click on index.html and select "open with live server"

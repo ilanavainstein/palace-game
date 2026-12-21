@@ -4,7 +4,7 @@ from collections import defaultdict
 import itertools
 
 class Player:
-    def __init__(self, hand=None, face_up=None, face_down=None):
+    def __init__(self, hand=None, face_up=None, face_down=None, face_up_slots=None):
         if hand is None:
             hand = Deck()
         self.hand = hand
@@ -14,6 +14,10 @@ class Player:
         if face_down is None:
             face_down = Deck()
         self.face_down = face_down
+        if face_up_slots is None:
+            face_up_slots = []
+        self.face_up_slots = face_up_slots
+
 
     def playing_deck(self):
         if len(self.hand) > 0:
@@ -118,11 +122,16 @@ def set_face_up(state,pick):
     face_up = state.players[player].face_up
     hand.draw(pick)
     face_up.add(pick)
+    state.players[player].face_up_slots = list(pick.cards)
+
+    record = Record(player, pick, action="setup")
     
     state.turn = (state.turn+1) % len(state.players)
     if all(len(i.face_up)==3 for i in state.players):
         state.phase="play"
         choose_first_player(state)
+
+    return record
 
 def choose_first_player(state):
     hands = []

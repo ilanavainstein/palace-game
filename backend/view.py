@@ -20,6 +20,9 @@ def record_to_json(record):
 def top_of_deck(deck):
     return deck.cards[-1] if deck.cards else None
 
+def face_up_slots(player):
+    return [card_to_json(c) if c in player.face_up.cards else None for c in player.face_up_slots]
+
 def make_view(state, viewer=0):
     me = state.players[viewer]
     playing_str = None
@@ -35,12 +38,14 @@ def make_view(state, viewer=0):
             "you": {
                 "hand": [card_to_json(card) for card in me.hand.cards],
                 "face_up": [card_to_json(card) for card in me.face_up.cards],
+                "face_up_slots": face_up_slots(me),
                 "face_down_count": len(me.face_down)
             },
             "opponents": [
                 {"index": index, "face_up": [card_to_json(card) for card in player.face_up.cards],
+                 "face_up_slots": face_up_slots(player),
                  "hand_count": len(player.hand),
-                 "face_down_count": len(player.face_down)} for index, player in enumerate(state.players) if index != viewer
+                 "face_down_count": len(player.face_down),} for index, player in enumerate(state.players) if index != viewer
             ],
             "draw_count": len(state.draw_pile),
             "discard": {"count": len(state.discard_pile), "top": card_to_json(top_of_deck(state.discard_pile)),

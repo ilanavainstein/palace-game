@@ -91,15 +91,15 @@ def set_up_endpoint(game_id: str, body: SetupIn):
         if found == False:
             raise HTTPException(status_code=400, detail=f"{pick} not in hand")
     try:
-        set_face_up(state, setup_pick)
+        steps = [make_step(state, set_face_up(state, setup_pick))]
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
     while state.phase == "setup" and state.turn != VIEWER:
         face_up_choice_bot = bot_choose(state)
-        set_face_up(state, face_up_choice_bot)
+        steps.extend([make_step(state,set_face_up(state, face_up_choice_bot))])
 
-    steps = run_bots(state)
+    steps.extend(run_bots(state))
     return {"state": make_view(state), "steps": steps}
 
 @app.post("/games/{game_id}/play")
